@@ -1,0 +1,557 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arbeitszeit-Rechner</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f1f3f5;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px 0;
+    }
+
+    .container {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        text-align: center;
+        width: 340px;
+        max-width: calc(100% - 60px);
+    }
+
+    h2 {
+        margin-top: 0;
+        color: #333;
+    }
+
+    input {
+        padding: 12px;
+        font-size: 18px;
+        margin: 10px 0 20px;
+        width: 85%;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        box-sizing: border-box;
+    }
+
+    label {
+        display: block;
+        font-size: 14px;
+        color: #444;
+        margin-top: 5px;
+    }
+
+    .result {
+        margin-top: 20px;
+        padding: 15px;
+        background: #e8f5e9;
+        border-radius: 10px;
+    }
+
+    .time {
+        font-size: 36px;
+        font-weight: bold;
+        color: #16803c;
+    }
+
+    .info {
+        color: #555;
+        margin-top: 10px;
+        font-size: 14px;
+    }
+
+    /* Blauer Bereich */
+
+    .feierabend {
+        margin-top: 20px;
+        padding: 15px;
+        background: #eaf2ff;
+        border-radius: 10px;
+        text-align: left;
+    }
+
+    .feierabend h3 {
+        text-align: center;
+        margin-top: 0;
+        color: #24528a;
+    }
+
+    .feierabend-zeile {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 0;
+        border-bottom: 1px solid #d5e1f2;
+        color: #444;
+        font-size: 14px;
+    }
+
+    .feierabend-zeile:last-child {
+        border-bottom: none;
+    }
+
+    .feierabend-zeit {
+        font-size: 21px;
+        font-weight: bold;
+        color: #24528a;
+        white-space: nowrap;
+    }
+
+    /* Orangefarbener Bereich */
+
+    .individuell {
+        margin-top: 25px;
+        padding: 15px 12px;
+        background: #fff3df;
+        border-radius: 10px;
+        border: 1px solid #f2dfbd;
+    }
+
+    .individuell label {
+        font-weight: bold;
+        color: #79520c;
+    }
+
+    .individuell input {
+        width: 100%;
+        margin: 10px 0;
+        text-align: center;
+    }
+
+    .individuell .feierabend-zeit {
+        color: #b36b00;
+    }
+
+    /* Manuelle Pause */
+
+    .optionale-pause {
+        margin: 0 0 20px 0;
+        padding: 0 0 15px 0;
+        border-bottom: 1px solid #ead8b9;
+    }
+
+    .pause-hinweis {
+        font-size: 12px;
+        color: #79520c;
+        line-height: 1.4;
+        text-align: center;
+    }
+
+    /* Individuelle Arbeitszeit */
+
+    .individuelle-arbeitszeit {
+        margin-top: 5px;
+    }
+
+    .footer {
+        font-size: 12px;
+        color: #888;
+        margin-top: 20px;
+    }
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>⏱ Arbeitszeit-Rechner</h2>
+
+    <!-- Arbeitsbeginn -->
+
+    <label for="start">Arbeitsbeginn</label>
+
+    <input
+        type="time"
+        id="start"
+        value="08:00"
+        onchange="berechnen()"
+    >
+
+    <!-- Grüner Ergebnisbereich -->
+
+    <div class="result">
+
+        <p>Geleistete Arbeitszeit:</p>
+
+        <div class="time" id="arbeitszeit">00:00</div>
+
+        <div class="info" id="pause">
+            Abgezogene Pause: 00:00
+        </div>
+
+        <div class="info" id="pausenModus">
+            Automatischer Pausenmodus
+        </div>
+
+        <div class="info" id="brutto">
+            Gesamtzeit: 00:00
+        </div>
+
+        <div class="info" id="aktuell"></div>
+
+    </div>
+
+    <!-- Blauer Feierabendbereich -->
+
+    <div class="feierabend">
+
+        <h3>🏁 Feierabendzeiten</h3>
+
+        <div class="feierabend-zeile">
+            <span>7 Std. 35 Min.</span>
+            <span class="feierabend-zeit" id="ende735">--:--</span>
+        </div>
+
+        <div class="feierabend-zeile">
+            <span>9 Stunden</span>
+            <span class="feierabend-zeit" id="ende9">--:--</span>
+        </div>
+
+        <div class="feierabend-zeile">
+            <span>10 Stunden</span>
+            <span class="feierabend-zeit" id="ende10">--:--</span>
+        </div>
+
+    </div>
+
+    <!-- Separater orangefarbener Bereich -->
+
+    <div class="individuell">
+
+        <!-- 1. Manuelle Pausenzeit OBEN -->
+
+        <div class="optionale-pause">
+
+            <label for="manuellePause">
+                ☕ Manuelle Pausenzeit
+            </label>
+
+            <input
+                type="time"
+                id="manuellePause"
+                value="00:00"
+                onchange="berechnen()"
+            >
+
+            <div class="pause-hinweis">
+                Bei Eingabe wird die manuelle Pausenzeit
+                für die Berechnung verwendet.
+            </div>
+
+        </div>
+
+        <!-- 2. Individuelle Arbeitszeit DARUNTER -->
+
+        <div class="individuelle-arbeitszeit">
+
+            <label for="individuelleZeit">
+                ✏️ Individuelle Arbeitszeit
+            </label>
+
+            <input
+                type="time"
+                id="individuelleZeit"
+                value="08:00"
+                onchange="berechnen()"
+            >
+
+            <div style="text-align:center; font-size:14px; color:#79520c;">
+                Dein individueller Feierabend:
+            </div>
+
+            <div
+                class="feierabend-zeit"
+                id="endeIndividuell"
+                style="text-align:center; font-size:28px; margin-top:8px;"
+            >
+                --:--
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="footer">
+        Automatische Aktualisierung jede Sekunde
+    </div>
+
+</div>
+
+
+<script>
+
+// ==========================================
+// UHRZEIT FORMATIEREN
+// ==========================================
+
+function formatZeit(minuten) {
+
+    const h = Math.floor(minuten / 60);
+    const m = minuten % 60;
+
+    return String(Math.floor(h) % 24).padStart(2, "0") + ":" +
+           String(m).padStart(2, "0");
+}
+
+
+// ==========================================
+// GESETZLICHE MINDESTPAUSE
+// ==========================================
+
+function gesetzlichePause(arbeitsMinuten) {
+
+    if (arbeitsMinuten <= 360) {
+        return 0;
+    }
+
+    if (arbeitsMinuten <= 540) {
+        return 30;
+    }
+
+    return 45;
+}
+
+
+// ==========================================
+// FEIERABENDBERECHNUNG
+// ==========================================
+
+function feierabendBerechnen(
+    startMinuten,
+    arbeitsMinuten,
+    manuellePause
+) {
+
+    const mindestPause = gesetzlichePause(arbeitsMinuten);
+
+    const pause = Math.max(
+        manuellePause,
+        mindestPause
+    );
+
+    return startMinuten + arbeitsMinuten + pause;
+}
+
+
+// ==========================================
+// HAUPTBERECHNUNG
+// ==========================================
+
+function berechnen() {
+
+    const startInput =
+        document.getElementById("start").value;
+
+    const manuellePauseInput =
+        document.getElementById("manuellePause").value;
+
+    const individuelleEingabe =
+        document.getElementById("individuelleZeit").value;
+
+    if (!startInput || !manuellePauseInput) return;
+
+    const jetzt = new Date();
+
+    const [stunden, minuten] =
+        startInput.split(":").map(Number);
+
+    const startMinuten =
+        stunden * 60 + minuten;
+
+    const start = new Date(jetzt);
+
+    start.setHours(stunden, minuten, 0, 0);
+
+    const [pauseStunden, pauseMinuten] =
+        manuellePauseInput.split(":").map(Number);
+
+    const manuellePause =
+        pauseStunden * 60 + pauseMinuten;
+
+
+    // Vergangene Arbeitszeit
+
+    if (start > jetzt) {
+
+        document.getElementById("arbeitszeit").textContent =
+            "00:00";
+
+        document.getElementById("pause").textContent =
+            "Arbeitsbeginn liegt in der Zukunft";
+
+        document.getElementById("pausenModus").textContent =
+            "";
+
+        document.getElementById("brutto").textContent =
+            "";
+
+        document.getElementById("aktuell").textContent =
+            "";
+
+    } else {
+
+        const vergangen =
+            Math.floor((jetzt - start) / 60000);
+
+        let pauseAbzug = 0;
+        let netto = 0;
+        let pauseText = "";
+
+        if (manuellePause > 0) {
+
+            pauseAbzug = manuellePause;
+
+            netto = Math.max(
+                0,
+                vergangen - pauseAbzug
+            );
+
+            const mindestPause =
+                gesetzlichePause(netto);
+
+            document.getElementById("pausenModus").textContent =
+                "Manueller Pausenmodus";
+
+            if (pauseAbzug < mindestPause) {
+
+                pauseText =
+                    "ACHTUNG: Gesetzliche Mindestpause von " +
+                    formatZeit(mindestPause) +
+                    " noch nicht erreicht.";
+
+            } else {
+
+                pauseText =
+                    "Manuelle Pause berücksichtigt.";
+
+            }
+
+        } else {
+
+            if (vergangen > 570) {
+
+                pauseAbzug = 45;
+
+            } else if (vergangen > 360) {
+
+                pauseAbzug = 30;
+
+            }
+
+            netto = Math.max(
+                0,
+                vergangen - pauseAbzug
+            );
+
+            document.getElementById("pausenModus").textContent =
+                "Automatischer Pausenmodus";
+
+            pauseText =
+                "Rechnerisch angesetzte Mindestpause.";
+
+        }
+
+        document.getElementById("arbeitszeit").textContent =
+            formatZeit(netto);
+
+        document.getElementById("pause").textContent =
+            "Abgezogene Pause: " +
+            formatZeit(pauseAbzug) +
+            " | " + pauseText;
+
+        document.getElementById("brutto").textContent =
+            "Gesamtzeit: " + formatZeit(vergangen);
+
+        document.getElementById("aktuell").textContent =
+            "Stand: " + jetzt.toLocaleTimeString("de-DE");
+
+    }
+
+
+    // ======================================
+    // FESTE FEIERABENDZEITEN
+    // ======================================
+
+    const ende735 = feierabendBerechnen(
+        startMinuten,
+        455,
+        manuellePause
+    );
+
+    const ende9 = feierabendBerechnen(
+        startMinuten,
+        540,
+        manuellePause
+    );
+
+    const ende10 = feierabendBerechnen(
+        startMinuten,
+        600,
+        manuellePause
+    );
+
+    document.getElementById("ende735").textContent =
+        formatZeit(ende735);
+
+    document.getElementById("ende9").textContent =
+        formatZeit(ende9);
+
+    document.getElementById("ende10").textContent =
+        formatZeit(ende10);
+
+
+    // ======================================
+    // INDIVIDUELLE ARBEITSZEIT
+    // ======================================
+
+    if (individuelleEingabe) {
+
+        const [indH, indM] =
+            individuelleEingabe.split(":").map(Number);
+
+        const individuelleMinuten =
+            indH * 60 + indM;
+
+        const endeIndividuell = feierabendBerechnen(
+            startMinuten,
+            individuelleMinuten,
+            manuellePause
+        );
+
+        document.getElementById("endeIndividuell").textContent =
+            formatZeit(endeIndividuell);
+
+    } else {
+
+        document.getElementById("endeIndividuell").textContent =
+            "--:--";
+
+    }
+
+}
+
+
+// ==========================================
+// AUTOMATISCHE AKTUALISIERUNG
+// ==========================================
+
+setInterval(berechnen, 1000);
+
+berechnen();
+
+</script>
+
+</body>
+</html>
